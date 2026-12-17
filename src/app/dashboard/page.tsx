@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SelecaoOrdens, OrdemSelecionavel } from "@/components/SelecaoOrdens";
 import {
   BellRing,
   CalendarCheck2,
@@ -220,6 +221,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Fi
         />
       </section>
 
+      <SelecaoOrdens key={JSON.stringify(searchParams)} ids={lista.map(ordem => ordem.id)}>
       {altasFiltradas.length > 0 && (
         <BlocoPrioridade
           lista={altasFiltradas}
@@ -248,18 +250,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: Fi
 
         <div className="card-grid mt-5">
           {ordensRegulares.map((ordem) => (
+            <OrdemSelecionavel key={ordem.id} id={ordem.id} label={`${ordem.cliente_nome} · ${ordem.veiculo_identificador}`}>
             <OSCard
-              key={ordem.id}
               os={ordem}
               amarelo={amarelo}
               vermelho={vermelho}
             />
+            </OrdemSelecionavel>
           ))}
           {ordensRegulares.length === 0 && (
             <div className="empty-state">Nenhuma ordem comum encontrada.</div>
           )}
         </div>
       </PainelDestaque>
+      </SelecaoOrdens>
     </div>
   );
 }
@@ -284,12 +288,13 @@ function BlocoPrioridade({
     >
       <div className="card-grid">
         {lista.map((ordem) => (
+          <OrdemSelecionavel key={ordem.id} id={ordem.id} label={`${ordem.cliente_nome} · ${ordem.veiculo_identificador}`}>
           <OSCard
-            key={ordem.id}
             os={ordem}
             amarelo={amarelo}
             vermelho={vermelho}
           />
+          </OrdemSelecionavel>
         ))}
       </div>
     </PainelDestaque>

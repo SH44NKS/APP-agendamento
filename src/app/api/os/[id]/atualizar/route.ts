@@ -14,7 +14,8 @@ export async function POST(req:Request,{params}:{params:{id:string}}){
   const{error}=await s.from("ordens_servico").update(update).eq("id",params.id);if(error)return NextResponse.json({error:error.message},{status:400});return NextResponse.json({ok:true});
 }
 
-export async function DELETE(_req:Request,{params}:{params:{id:string}}){
+export async function DELETE(req:Request,{params}:{params:{id:string}}){
+  if(req.headers.get("origin")!==new URL(req.url).origin)return NextResponse.json({error:"Origem inválida"},{status:403});
   const{s,user,admin}=await adminClient();if(!user)return NextResponse.json({error:"Não autenticado"},{status:401});if(!admin)return NextResponse.json({error:"Sem permissão"},{status:403});
-  const{error}=await s.from("ordens_servico").delete().eq("id",params.id);if(error)return NextResponse.json({error:error.message},{status:400});return NextResponse.json({ok:true});
+  const{data,error}=await s.from("ordens_servico").delete().eq("id",params.id).select("id");if(error)return NextResponse.json({error:"Não foi possível excluir a OS."},{status:400});if(!data?.length)return NextResponse.json({error:"OS não encontrada ou sem permissão."},{status:404});return NextResponse.json({ok:true});
 }
