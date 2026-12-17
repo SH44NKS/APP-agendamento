@@ -10,22 +10,35 @@ type Selection = {
 };
 const Context = createContext<Selection | null>(null);
 
-export function SelecaoOrdens({ ids, children }: { ids: string[]; children: React.ReactNode }) {
+type OrderPreview = { id: string; name: string; vehicle: string };
+
+export function SelecaoOrdens({ orders, children }: { orders: OrderPreview[]; children: React.ReactNode }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [review, setReview] = useState<OrderPreview[]>([]);
+  const dialog = useRef<HTMLDialogElement>(null);
   const lock = useRef(false);
   const router = useRouter();
-  const active = selected.filter(id => ids.includes(id));
+  const ids = orders.map(order => order.id);
+  const selectedIds = new Set(selected);
+  const active = ids.filter(id => selectedIds.has(id));
+
+  function openReview() {
+    if (lock.current || !active.length || !dialog.current) return;
+    setReview(orders.filter(order => selectedIds.has(order.id)));
+    dialog.current.showModal();
+  }
 
   async function remove() {
-    if (lock.current || !active.length) return;
-    if (!window.confirm(`Excluir definitivamente ${active.length} OS selecionada(s)? Elas deixarão de aparecer para os técnicos. Esta ação não pode ser desfeita.`)) return;
+    if (lock.current || !dialog.current?.open || !review.length) return;
+    const reviewedIds = review.map(order => order.id);
     lock.current = true;
+    dialog.current.close();
     setBusy(true);
     setMessage("");
     const deleted: string[] = [];
-    for (const id of active) {
+    for (const id of reviewedIds) {
       try {
         const response = await fetch(`/api/os/${encodeURIComponent(id)}/atualizar`, { method: "DELETE" });
         const body = await response.json();
@@ -33,7 +46,7 @@ export function SelecaoOrdens({ ids, children }: { ids: string[]; children: Reac
       } catch { /* Preserve the remaining selection for review, without retrying. */ }
     }
     setSelected(current => current.filter(id => !deleted.includes(id)));
-    const failed = active.length - deleted.length;
+    const failed = reviewedIds.length - deleted.length;
     setMessage(`${deleted.length} OS excluída(s).${failed ? ` ${failed} não tiveram a exclusão confirmada. Atualize e confira antes de tentar novamente.` : ""}`);
     router.refresh();
     setBusy(false);
@@ -53,12 +66,38 @@ export function SelecaoOrdens({ ids, children }: { ids: string[]; children: Reac
       </label>
       <span className="text-sm" role="status">{active.length} selecionada(s)</span>
       <button type="button" className="btn-secondary" disabled={busy || !active.length} onClick={() => setSelected([])}>Limpar seleção</button>
-      <button type="button" className="btn-secondary text-red-700" disabled={busy || !active.length} onClick={remove}>
+      <button type="button" className="btn-secondary text-red-700" disabled={busy || !active.length} onClick={openReview}>
         {busy ? "Excluindo…" : `Excluir selecionadas (${active.length})`}
       </button>
       {message && <p className="w-full text-sm" role="status">{message}</p>}
     </div>
     {children}
+    <dialog
+      ref={dialog}
+      onClose={() => setReview([])}
+      aria-labelledby="excluir-ordens-titulo"
+      aria-describedby="excluir-ordens-aviso"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-base-border bg-white p-0 text-inherit shadow-2xl backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm"
+    >
+      <div className="flex max-h-[85dvh] flex-col p-5">
+        <h2 id="excluir-ordens-titulo" className="text-lg font-bold">Confira as OS antes de excluir</h2>
+        <p id="excluir-ordens-aviso" className="mt-1 text-sm text-ink-muted">
+          {review.length === 1 ? "1 OS será excluída definitivamente." : `${review.length} OS serão excluídas definitivamente.`}
+        </p>
+        <ul aria-label="Ordens selecionadas" className="my-4 min-h-0 divide-y divide-base-border overflow-y-auto rounded-lg border border-base-border">
+          {review.map(order => (
+            <li key={order.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-3 py-2.5 text-sm">
+              <strong className="min-w-0 break-words">{order.name?.trim() || "Cliente não informado"}</strong>
+              <span className="break-all font-mono text-xs text-ink-muted">{order.vehicle?.trim() || "Sem placa ou chassi"}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className="btn-secondary" autoFocus onClick={() => dialog.current?.close()}>Cancelar</button>
+          <button type="button" className="btn-secondary text-red-700" disabled={busy || !review.length} onClick={remove}>Confirmar exclusão</button>
+        </div>
+      </div>
+    </dialog>
   </Context.Provider>;
 }
 

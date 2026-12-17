@@ -221,7 +221,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Fi
         />
       </section>
 
-      <SelecaoOrdens key={JSON.stringify(searchParams)} ids={lista.map(ordem => ordem.id)}>
+      <SelecaoOrdens
+        key={JSON.stringify(searchParams)}
+        orders={lista.map(ordem => ({
+          id: ordem.id,
+          name: ordem.cliente_nome,
+          vehicle: ordem.veiculo_identificador,
+        }))}
+      >
       {altasFiltradas.length > 0 && (
         <BlocoPrioridade
           lista={altasFiltradas}
