@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { criarIntentWhatsApp } from "@/lib/whatsapp";
 import { useRouter } from "next/navigation";
 import {
   BriefcaseBusiness,
@@ -145,7 +146,7 @@ export function OSActions({
 
       {!isAdmin && status === "agendado" && escolhendoWhatsApp === "setor" && (
         <SeletorWhatsApp
-          descricao="A mensagem da OS e o número do setor já estão preenchidos."
+          descricao="Escolha o aplicativo e depois o contato ou grupo que receberá a mensagem da OS."
           onEscolher={abrirWhatsApp}
           onFechar={() => setEscolhendoWhatsApp(null)}
         />
@@ -345,12 +346,4 @@ function SeletorWhatsApp({
       </p>
     </div>
   );
-}
-
-function criarIntentWhatsApp(urlWeb: string, pacote: string) {
-  const url = new URL(urlWeb);
-  const numero = url.pathname.split("/").filter(Boolean).at(-1) ?? "";
-  const texto = url.searchParams.get("text") ?? "";
-  const fallback = encodeURIComponent(urlWeb);
-  return `intent://send?phone=${encodeURIComponent(numero)}&text=${encodeURIComponent(texto)}#Intent;scheme=whatsapp;package=${pacote};S.browser_fallback_url=${fallback};end`;
 }

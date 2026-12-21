@@ -127,7 +127,7 @@ Placa/Chassi: ${os.veiculo_identificador}
 Modelo: ${os.veiculo_modelo}
 Técnico: ${nomeTecnico}`;
 
-  return `https://wa.me/557183975149?text=${encodeURIComponent(texto)}`;
+  return `https://wa.me/?text=${encodeURIComponent(texto)}`;
 }
 export function cartaoOS(os: OrdemServico, nomeTecnico: string) {
   return `━━━━━━━━━━━━━━━━━━━━━━━━\n📋 ORDEM DE SERVIÇO\n━━━━━━━━━━━━━━━━━━━━━━━━\n${TIPO_ICONE[os.tipo]} ${TIPO_LABEL[os.tipo].toUpperCase()}\n👤 ${os.cliente_nome}\n🚗 ${os.veiculo_modelo} - ${os.veiculo_identificador}\n📱 ${os.telefone ?? "Não informado"}\n📍 ${os.local}\n👷 Técnico: ${nomeTecnico}\n🤝 Consultor: ${os.consultor_nome}\n━━━━━━━━━━━━━━━━━━━━━━━━`;
