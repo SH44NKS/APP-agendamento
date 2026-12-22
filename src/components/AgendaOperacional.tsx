@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { correspondeRegiao, localidadesDasOrdens } from "@/lib/regioes";
 import { useMemo, useState } from "react";
 import {
   addDays,
@@ -31,6 +32,8 @@ export function AgendaOperacional({
   const [referencia, setReferencia] = useState(() => new Date());
   const [busca, setBusca] = useState("");
   const [status, setStatus] = useState("");
+  const [regiao, setRegiao] = useState("");
+  const localidades = useMemo(() => localidadesDasOrdens(ordens), [ordens]);
 
   const intervalo = useMemo(() => {
     if (visao === "dia") {
@@ -48,6 +51,7 @@ export function AgendaOperacional({
   const termo = busca.trim().toLocaleLowerCase("pt-BR");
   const filtradas = ordens.filter(
     (ordem) =>
+      correspondeRegiao(ordem.local, regiao) &&
       (!status || ordem.status === status) &&
       (!termo ||
         [
@@ -100,6 +104,13 @@ export function AgendaOperacional({
               <option key={id} value={id}>{label}</option>
             ))}
         </select>
+        <label className="sm:col-span-2">
+          <span className="mb-1 block text-xs font-semibold">Região / localidade</span>
+          <input value={regiao} onChange={event => setRegiao(event.target.value)} list="localidades-agenda" className="campo"
+            placeholder="Digite bairro, cidade ou escolha um local cadastrado" />
+          <datalist id="localidades-agenda">{localidades.map(local => <option key={local} value={local} />)}</datalist>
+        </label>
+        {regiao && <button type="button" className="btn-secondary" onClick={() => setRegiao("")}>Todas as regiões</button>}
       </div>
 
       {termo ? (

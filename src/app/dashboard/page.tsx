@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { correspondeRegiao, localidadesDasOrdens } from "@/lib/regioes";
 import { SelecaoOrdens, OrdemSelecionavel } from "@/components/SelecaoOrdens";
 import {
   BellRing,
@@ -26,6 +27,7 @@ type Filtros = {
   tecnico?: string;
   prioridade?: string;
   resumo?: string;
+  regiao?: string;
 };
 
 type Alerta = {
@@ -103,6 +105,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Fi
 
   const filtradas = todas.filter(
     (ordem) =>
+      correspondeRegiao(ordem.local, searchParams.regiao) &&
       (!termo ||
         [
           ordem.cliente_nome,
@@ -123,13 +126,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Fi
   const lista = [...filtradas].sort(
     (a, b) => +new Date(b.criado_em) - +new Date(a.criado_em),
   );
-  const pendentes = todas.filter((ordem) => STATUS_PENDENTES.includes(ordem.status));
-  const agendadas = todas.filter((ordem) => ordem.status === "agendado");
-  const concluidas = todas.filter((ordem) => ordem.status === "concluido_tecnico");
+  const porRegiao = todas.filter(ordem => correspondeRegiao(ordem.local, searchParams.regiao));
+  const pendentes = porRegiao.filter((ordem) => STATUS_PENDENTES.includes(ordem.status));
+  const agendadas = porRegiao.filter((ordem) => ordem.status === "agendado");
+  const concluidas = porRegiao.filter((ordem) => ordem.status === "concluido_tecnico");
   const criticas = pendentes.filter(
     (ordem) => diasSemMovimento(ordem) > vermelho,
   );
-  const altas = todas.filter(
+  const altas = porRegiao.filter(
     (ordem) => ordem.prioridade === "alta" && !STATUS_ENCERRADOS.includes(ordem.status),
   );
   const altasFiltradas = resumoSelecionado
@@ -203,15 +207,17 @@ export default async function DashboardPage({ searchParams }: { searchParams: Fi
       )}
 
       <section className="mt-7 grid grid-cols-2 gap-3 xl:grid-cols-5">
-        <Resumo Icone={Siren} tema="vermelho" label="Prioridade alta" valor={altas.length} detalhe="atendimento prioritário" href={hrefResumo("prioridade_alta")} />
-        <Resumo Icone={Clock3} tema="amarelo" label="Aguardando/reagendar" valor={pendentes.length} detalhe="aguardando contato" href={hrefResumo("pendencias")} />
-        <Resumo Icone={CalendarCheck2} tema="azul" label="Agendadas" valor={agendadas.length} detalhe="com data definida" href={hrefResumo("agendadas")} />
-        <Resumo Icone={ClipboardCheck} tema="verde" label="Concluídas" valor={concluidas.length} detalhe="aguardando conferência" href={hrefResumo("concluidas")} />
-        <Resumo Icone={Flame} tema="laranja" label="Críticas" valor={criticas.length} detalhe={`sem movimento por mais de ${vermelho} dias`} href={hrefResumo("criticas")} />
+        <Resumo Icone={Siren} tema="vermelho" label="Prioridade alta" valor={altas.length} detalhe="atendimento prioritário" href={hrefResumo("prioridade_alta", searchParams.regiao)} />
+        <Resumo Icone={Clock3} tema="amarelo" label="Aguardando/reagendar" valor={pendentes.length} detalhe="aguardando contato" href={hrefResumo("pendencias", searchParams.regiao)} />
+        <Resumo Icone={CalendarCheck2} tema="azul" label="Agendadas" valor={agendadas.length} detalhe="com data definida" href={hrefResumo("agendadas", searchParams.regiao)} />
+        <Resumo Icone={ClipboardCheck} tema="verde" label="Concluídas" valor={concluidas.length} detalhe="aguardando conferência" href={hrefResumo("concluidas", searchParams.regiao)} />
+        <Resumo Icone={Flame} tema="laranja" label="Críticas" valor={criticas.length} detalhe={`sem movimento por mais de ${vermelho} dias`} href={hrefResumo("criticas", searchParams.regiao)} />
       </section>
 
       <section id="lista-ordens" className="mt-5">
         <BuscaOrdens
+          regiao={searchParams.regiao}
+          localidades={localidadesDasOrdens(todas)}
           busca={searchParams.busca}
           status={statusSelecionado}
           tipo={tipoSelecionado}
@@ -356,8 +362,9 @@ function Resumo({
   );
 }
 
-function hrefResumo(resumo: string) {
+function hrefResumo(resumo: string, regiao?: string) {
   const params = new URLSearchParams({ resumo, status: "todos", tipo: "todos" });
+  if (regiao?.trim()) params.set("regiao", regiao.trim());
   return `/dashboard?${params.toString()}#lista-ordens`;
 }
 
